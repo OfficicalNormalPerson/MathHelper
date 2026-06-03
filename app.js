@@ -1,5 +1,26 @@
 const hoverPopup = document.getElementById("hoverPopup");
 
+let games = [];
+
+/* load games from game_names.json */
+async function loadGames() {
+    try {
+        const response = await fetch("game_names.json");
+
+        if (!response.ok) {
+            throw new Error(`Failed to load game_names.json (${response.status})`);
+        }
+
+        games = await response.json();
+
+        console.log("Loaded games:", games);
+
+        renderGames();
+    } catch (err) {
+        console.error("Error loading games:", err);
+    }
+}
+
 /* smooth hover tracking */
 let mouseX = 0;
 let mouseY = 0;
@@ -10,17 +31,23 @@ document.addEventListener("mousemove", (e) => {
 });
 
 function animatePopup() {
-    hoverPopup.style.left = (mouseX + 10) + "px";
-    hoverPopup.style.top = (mouseY + 10) + "px";
+    if (hoverPopup) {
+        hoverPopup.style.left = (mouseX + 10) + "px";
+        hoverPopup.style.top = (mouseY + 10) + "px";
+    }
     requestAnimationFrame(animatePopup);
 }
 animatePopup();
 
 /* render all games */
-renderGames();
-
 function renderGames() {
     const grid = document.getElementById("grid");
+
+    if (!grid) {
+        console.error("Could not find element with id='grid'");
+        return;
+    }
+
     grid.innerHTML = "";
 
     games.forEach((gameName, i) => {
@@ -36,80 +63,40 @@ function renderGames() {
         const img = div.querySelector("img");
         const fallback = div.querySelector(".fallback-text");
 
-        /* thumbnail fallback */
         img.onerror = () => {
             img.style.display = "none";
             fallback.style.display = "block";
         };
 
-        /* hover popup */
         div.addEventListener("mouseenter", () => {
+            if (!hoverPopup) return;
+
             hoverPopup.textContent = gameName;
             hoverPopup.style.opacity = "1";
             hoverPopup.style.transform = "translateY(0)";
         });
 
         div.addEventListener("mouseleave", () => {
+            if (!hoverPopup) return;
+
             hoverPopup.style.opacity = "0";
             hoverPopup.style.transform = "translateY(5px)";
         });
 
-        /* open game or show error popup */
         div.addEventListener("click", () => {
-            const path = "games/" + gameName + ".html";
+            const path = `games/${gameName}.html`;
 
-            /*
-              Load the game in a hidden iframe first.
-              If the page title contains "404" or "Not Found",
-              show the custom error popup.
-              Otherwise open the game normally.
-            */
-            const iframe = document.createElement("iframe");
-            iframe.style.display = "none";
-            iframe.src = path;
-            document.body.appendChild(iframe);
-
-            let finished = false;
-
-            iframe.onload = () => {
-                if (finished) return;
-                finished = true;
-
-                let isMissing = false;
-
-                try {
-                    const title = iframe.contentDocument.title.toLowerCase();
-
-                    if (
-                        title.includes("404") ||
-                        title.includes("not found")
-                    ) {
-                        isMissing = true;
+            fetch(path, { method: "HEAD" })
+                .then((response) => {
+                    if (response.ok) {
+                        window.open(path, "_blank");
+                    } else {
+                        showError();
                     }
-                } catch (e) {
-                    /* If title cannot be read, assume it loaded correctly */
-                }
-
-                document.body.removeChild(iframe);
-
-                if (isMissing) {
+                })
+                .catch(() => {
                     showError();
-                } else {
-                    window.open(path, "_blank");
-                }
-            };
-
-            /* If nothing happens within 1 second, assume missing */
-            setTimeout(() => {
-                if (finished) return;
-                finished = true;
-
-                if (document.body.contains(iframe)) {
-                    document.body.removeChild(iframe);
-                }
-
-                showError();
-            }, 1000);
+                });
         });
 
         grid.appendChild(div);
@@ -118,13 +105,19 @@ function renderGames() {
 
 /* search filter */
 function filterGames() {
-    const value = document
-        .getElementById("search")
-        .value
-        .toLowerCase();
+    const search = document.getElementById("search");
+
+    if (!search) return;
+
+    const value = search.value.toLowerCase();
 
     document.querySelectorAll(".game").forEach((item) => {
-        const name = item.querySelector("img").alt.toLowerCase();
+        const fallback = item.querySelector(".fallback-text");
+
+        if (!fallback) return;
+
+        const name = fallback.textContent.toLowerCase();
+
         item.classList.toggle("hidden", !name.includes(value));
     });
 }
@@ -132,6 +125,9 @@ function filterGames() {
 /* show missing game popup */
 function showError() {
     const el = document.getElementById("errorScreen");
+
+    if (!el) return;
+
     el.style.display = "flex";
     el.style.opacity = "0";
 
@@ -140,22 +136,39 @@ function showError() {
     }, 10);
 }
 
-/* close error popup */
-document.getElementById("errorButton").onclick = () => {
-    const el = document.getElementById("errorScreen");
-    el.style.opacity = "0";
+/* error button */
+const errorButton = document.getElementById("errorButton");
 
-    setTimeout(() => {
-        el.style.display = "none";
-    }, 300);
-};
+if (errorButton) {
+    errorButton.onclick = () => {
+        const el = document.getElementById("errorScreen");
 
-/* close agreement popup */
-document.getElementById("agreeButton").onclick = () => {
-    const el = document.getElementById("agreementScreen");
-    el.style.opacity = "0";
+        if (!el) return;
 
-    setTimeout(() => {
-        el.style.display = "none";
-    }, 400);
-};
+        el.style.opacity = "0";
+
+        setTimeout(() => {
+            el.style.display = "none";
+        }, 300);
+    };
+}
+
+/* agreement button */
+const agreeButton = document.getElementById("agreeButton");
+
+if (agreeButton) {
+    agreeButton.onclick = () => {
+        const el = document.getElementById("agreementScreen");
+
+        if (!el) return;
+
+        el.style.opacity = "0";
+
+        setTimeout(() => {
+            el.style.display = "none";
+        }, 400);
+    };
+}
+
+/* start loading games */
+loadGames();
