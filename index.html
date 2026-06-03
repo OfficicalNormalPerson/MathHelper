@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Math Helper v1</title>
+
+<!-- CSS -->
+<link rel="stylesheet" href="style.css">
+
+<!-- game data -->
+<script src="game_names.js"></script>
+</head>
+
+<body>
+
+<div id="hoverPopup"></div>
+
+<!-- agreement screen -->
+<div id="agreementScreen">
+    <div class="agreementBox">
+        <h2>Attention</h2>
+        <p>Do not share this file with anyone. It is for everyone's safety</p>
+        <button id="agreeButton">I Agree</button>
+    </div>
+</div>
+
+<!-- error screen -->
+<div id="errorScreen">
+    <div class="errorBox">
+        <h2>Game Unavailable</h2>
+        <p>This game is currently missing, broken, or still being added to the library.</p>
+        <button id="errorButton">Close</button>
+    </div>
+</div>
+
+<!-- search -->
+<input id="search" placeholder="Search games..." oninput="filterGames()">
+
+<!-- game grid -->
+<div id="grid"></div>
+
+<!-- main logic -->
+<script src="app.js"></script>
+
+</body>
+</html>
